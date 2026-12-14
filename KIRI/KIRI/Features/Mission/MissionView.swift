@@ -602,7 +602,6 @@ private struct MissionFilterView: View {
                 filterSheet
             }
         }
-        .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $isScheduleSelectionPresented) {
             MissionFilterScheduleSelectionView(
                 initialDate: selectedDate,
@@ -819,7 +818,7 @@ private struct MissionFilterScheduleSelectionView: View {
                     Button("적용하기") { onApply(date, time, peopleCount) }.frame(maxWidth: .infinity).frame(height: 54).foregroundStyle(.black).background(KIRIColor.Text.accent).clipShape(RoundedRectangle(cornerRadius: 8))
                 }.font(KIRITypography.bodyMedium).padding(.horizontal, 18).padding(.bottom, 10).background(KIRIColor.Background.base)
             }
-        }.preferredColorScheme(.dark)
+        }
     }
 
     private func pickerSection(_ title: String, values: [String], selection: Binding<String?>) -> some View {

@@ -13,6 +13,7 @@ import KakaoSDKAuth
 import GoogleSignIn
 
 struct RootView: View {
+    @AppStorage("kiri.theme.preference") private var themeRawValue = KIRIThemePreference.system.rawValue
     @State private var router = AppRouter()
     @State private var isSplashPresented = true
     @State private var shouldAnimateLoginEntrance = false
@@ -95,7 +96,7 @@ struct RootView: View {
 
         }
         .environment(router)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme((KIRIThemePreference(rawValue: themeRawValue) ?? .system).colorScheme)
         .onAppear {
             #if DEBUG
             print(

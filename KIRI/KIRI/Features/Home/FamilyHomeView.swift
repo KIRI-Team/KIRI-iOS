@@ -379,7 +379,6 @@ struct FamilyHomeView: View {
                     onBack: { isInvitePresented = false },
                     onComplete: { isInvitePresented = false }
                 )
-                .preferredColorScheme(.dark)
             }
         }
         .fullScreenCover(isPresented: $isFamilyMissionSchedulePresented) {

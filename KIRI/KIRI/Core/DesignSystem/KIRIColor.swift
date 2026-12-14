@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 enum KIRIColor {
 
@@ -93,27 +94,29 @@ enum KIRIColor {
     // Figma → KIRI / Semantic → Dark
 
     enum Background {
-        static let base = Primitive.neutral950
-        static let primary = Primitive.neutral900
-        static let secondary = Primitive.neutral850
-        static let tertiary = Primitive.neutral800
-        static let elevated = Primitive.neutral700
+        // Light values are taken from the Handoff Light screen variables;
+        // dark values preserve the existing KIRI dark semantic palette.
+        static let base = themed(light: 0xFFFFFE, dark: 0x1A1A1A)
+        static let primary = themed(light: 0xF7F7F6, dark: 0x242424)
+        static let secondary = themed(light: 0xEEEEED, dark: 0x2B2B2B)
+        static let tertiary = themed(light: 0xD9D9D8, dark: 0x333333)
+        static let elevated = themed(light: 0xFFFFFE, dark: 0x404040)
 
-        static let green = Primitive.green900
-        static let greenSoft = Primitive.alphaGreen10
+        static let green = themed(light: 0xF3FDE9, dark: 0x3C641C)
+        static let greenSoft = themed(light: 0x9BEA51, dark: 0x9BEA51).opacity(0.10)
 
         static let transparent = Primitive.alphaTransparent
     }
 
     enum Border {
-        static let subtle = Primitive.neutral800
-        static let `default` = Primitive.neutral700
-        static let strong = Primitive.neutral600
+        static let subtle = themed(light: 0xEEEEED, dark: 0x333333)
+        static let `default` = themed(light: 0xD9D9D8, dark: 0x404040)
+        static let strong = themed(light: 0xB3B3B3, dark: 0x595959)
         static let transparent = Primitive.alphaTransparent
     }
 
     enum Divider {
-        static let `default` = Primitive.neutral800
+        static let `default` = themed(light: 0xEEEEED, dark: 0x333333)
     }
 
     enum Focus {
@@ -121,20 +124,20 @@ enum KIRIColor {
     }
 
     enum Icon {
-        static let primary = Primitive.neutral200
-        static let secondary = Primitive.neutral400
-        static let disabled = Primitive.neutral500
+        static let primary = themed(light: 0x1A1A1A, dark: 0xD9D9D9)
+        static let secondary = themed(light: 0x595A59, dark: 0x8C8C8C)
+        static let disabled = themed(light: 0x8C8C8C, dark: 0x737373)
 
-        static let accent = Primitive.green500
-        static let strong = Primitive.neutral50
-        static let onGreen = Primitive.neutral950
+        static let accent = themed(light: 0x38741C, dark: 0x9BEA51)
+        static let strong = themed(light: 0x000000, dark: 0xF7F7F7)
+        static let onGreen = themed(light: 0xFFFFFF, dark: 0x1A1A1A)
     }
 
     enum Primary {
-        static let `default` = Primitive.green500
+        static let `default` = themed(light: 0x38741C, dark: 0x9BEA51)
         static let pressed = Primitive.green600
         static let disabled = Primitive.green800
-        static let container = Primitive.alphaGreen16
+        static let container = themed(light: 0x38741C, dark: 0x9BEA51).opacity(0.20)
     }
 
     enum State {
@@ -159,13 +162,13 @@ enum KIRIColor {
     }
 
     enum Text {
-        static let strong = Primitive.neutral50
-        static let primary = Primitive.neutral200
-        static let secondary = Primitive.neutral300
-        static let tertiary = Primitive.neutral400
+        static let strong = themed(light: 0x000000, dark: 0xF7F7F7)
+        static let primary = themed(light: 0x1A1A1A, dark: 0xD9D9D9)
+        static let secondary = themed(light: 0x404140, dark: 0xB3B3B3)
+        static let tertiary = themed(light: 0x595A59, dark: 0x8C8C8C)
         static let disabled = Primitive.neutral500
 
-        static let accent = Primitive.green500
+        static let accent = themed(light: 0x38741C, dark: 0x9BEA51)
 
         static let onGreen = Primitive.neutral950
         static let inverse = Primitive.neutral950
@@ -324,6 +327,18 @@ enum KIRIColor {
 
     static let white = Primitive.neutral0
     static let black = Primitive.neutral1000
+}
+
+private func themed(light: UInt32, dark: UInt32) -> Color {
+    Color(uiColor: UIColor { traits in
+        let value = traits.userInterfaceStyle == .dark ? dark : light
+        return UIColor(
+            red: CGFloat((value >> 16) & 0xFF) / 255,
+            green: CGFloat((value >> 8) & 0xFF) / 255,
+            blue: CGFloat(value & 0xFF) / 255,
+            alpha: 1
+        )
+    })
 }
 
 // MARK: - Hex Color

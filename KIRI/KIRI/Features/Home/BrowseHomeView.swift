@@ -426,7 +426,6 @@ struct BrowseFamilyEntryFlow: View {
         )) { Button("확인", role: .cancel) {} } message: {
             Text(errorMessage ?? "잠시 후 다시 시도해주세요.")
         }
-        .preferredColorScheme(.dark)
     }
 
     private func createFamilyCode() {
