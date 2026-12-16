@@ -212,6 +212,7 @@ struct RecordView: View {
             Text("현재 실행 중인 앱의 임시 기록만 삭제됩니다.")
         }
         .onAppear {
+            reviewStore.loadIfNeeded()
             tabBarVisibility.wrappedValue = !isDetailPresented
             if let initialScheduleId, selectedSchedule == nil {
                 Task { await openInitialSchedule(initialScheduleId) }
