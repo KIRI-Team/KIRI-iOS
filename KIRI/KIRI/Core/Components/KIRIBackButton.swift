@@ -20,8 +20,10 @@ struct KIRIBackButton: View {
             // SVG 내부의 24pt 캔버스와 52pt App Bar 슬롯을 분리해
             // 화면마다 보이는 화살표 크기가 달라지지 않도록 합니다.
             Image("figma_navigation_back")
+                .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
+                .foregroundStyle(KIRIColor.Icon.primary)
                 .frame(
                     width: 24,
                     height: 24
