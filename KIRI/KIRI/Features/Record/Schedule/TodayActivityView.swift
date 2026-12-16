@@ -301,7 +301,7 @@ struct TodayActivityView: View {
                         if participant.isAccepted {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(KIRIColor.Primary.default)
+                                .foregroundStyle(KIRIColor.Icon.accent)
                         }
                     }
                 }
@@ -353,7 +353,7 @@ struct TodayActivityView: View {
         Button { showingConditionScreen = true } label: {
             Text("컨디션 조정")
                 .font(KIRITypography.bodySmallMedium)
-                .foregroundStyle(KIRIColor.Primary.default)
+                .foregroundStyle(KIRIColor.Text.accent)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
                 .background(KIRIColor.Background.green)
@@ -535,7 +535,7 @@ struct TodayActivityView: View {
                             systemName: "checkmark.circle"
                         )
                         .foregroundStyle(
-                            KIRIColor.Primary.default
+                            KIRIColor.Icon.accent
                         )
                         Text(title)
                             .font(
@@ -588,7 +588,7 @@ struct TodayActivityView: View {
                                 systemName: "bag"
                             )
                             .foregroundStyle(
-                                KIRIColor.Primary.default
+                                KIRIColor.Icon.accent
                             )
                             Text(item.title)
                                 .font(
@@ -660,7 +660,7 @@ struct TodayActivityView: View {
                         KIRITypography.bodySmallMedium
                     )
                     .foregroundStyle(
-                        KIRIColor.Primary.default
+                        KIRIColor.Text.accent
                     )
                 }
                 .buttonStyle(.plain)

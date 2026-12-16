@@ -796,7 +796,7 @@ private struct MissionFilterView: View {
             Button("초기화") { regionCode = nil; distance = nil; isFree = nil; maxPrice = nil; selectedDate = nil; selectedTime = nil; peopleCount = nil }
                 .frame(maxWidth: .infinity).frame(height: 54).background(KIRIColor.Background.secondary).clipShape(RoundedRectangle(cornerRadius: 8))
             Button("적용하기") { onApply(MissionView.MissionFilter(regionCode: regionCode, distance: distance, isFree: isFree, maxPrice: maxPrice, date: selectedDate.map { Self.apiDateFormatter.string(from: $0) }, time: selectedTime, peopleCount: peopleCount)) }
-                .frame(maxWidth: .infinity).frame(height: 54).foregroundStyle(.black).background(KIRIColor.Text.accent).clipShape(RoundedRectangle(cornerRadius: 8))
+                .frame(maxWidth: .infinity).frame(height: 54).foregroundStyle(KIRIColor.Text.onGreen).background(KIRIColor.Button.FilledAccent.backgroundDefault).clipShape(RoundedRectangle(cornerRadius: 8))
         }
         .font(KIRITypography.bodyMedium)
         .padding(.horizontal, 18)
@@ -841,7 +841,7 @@ private struct MissionFilterScheduleSelectionView: View {
                 }
                 HStack(spacing: 8) {
                     Button("초기화") { date = Date(); time = nil; peopleCount = nil }.frame(maxWidth: .infinity).frame(height: 54).foregroundStyle(KIRIColor.Text.strong).background(KIRIColor.Background.secondary).clipShape(RoundedRectangle(cornerRadius: 8))
-                    Button("적용하기") { onApply(date, time, peopleCount) }.frame(maxWidth: .infinity).frame(height: 54).foregroundStyle(.black).background(KIRIColor.Text.accent).clipShape(RoundedRectangle(cornerRadius: 8))
+                    Button("적용하기") { onApply(date, time, peopleCount) }.frame(maxWidth: .infinity).frame(height: 54).foregroundStyle(KIRIColor.Text.onGreen).background(KIRIColor.Button.FilledAccent.backgroundDefault).clipShape(RoundedRectangle(cornerRadius: 8))
                 }.font(KIRITypography.bodyMedium).padding(.horizontal, 18).padding(.bottom, 10).background(KIRIColor.Background.base)
             }
         }

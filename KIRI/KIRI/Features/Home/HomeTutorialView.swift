@@ -209,7 +209,7 @@ struct HomeTutorialView: View {
                 // 이미지로 덮지 않고 대상 컴포넌트가 움직이면 함께 이동합니다.
                 Image(systemName: placement == .above ? "arrow.down" : "arrow.up")
                     .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(KIRIColor.Primary.default)
+                    .foregroundStyle(KIRIColor.Icon.accent)
                     .position(
                         x: rect.midX,
                         y: placement == .above

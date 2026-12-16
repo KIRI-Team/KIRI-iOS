@@ -423,7 +423,7 @@ struct ScheduleCreationSheet: View {
                                 Task { await loadFamilyMembers(force: true) }
                             }
                             .font(KIRITypography.button)
-                            .foregroundStyle(KIRIColor.Primary.default)
+                            .foregroundStyle(KIRIColor.Text.accent)
                         }
                         .frame(maxWidth: .infinity, minHeight: 120)
                     } else if familyMembers.isEmpty {
@@ -575,7 +575,7 @@ struct ScheduleCreationSheet: View {
                 if let bucket, !bucket.saver.nickname.isEmpty {
                     Text("\(bucket.saver.nickname)이 저장했어요!")
                         .font(KIRITypography.captionMedium)
-                        .foregroundStyle(KIRIColor.Primary.default)
+                        .foregroundStyle(KIRIColor.Text.accent)
                 }
                 Text(missionTitle)
                     .font(KIRITypography.headingSmall)
@@ -620,7 +620,7 @@ struct ScheduleCreationSheet: View {
                         .frame(height: 72)
                         .frame(maxWidth: .infinity)
                     Image(systemName: selectedMemberIds.contains(member.memberId) ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selectedMemberIds.contains(member.memberId) ? KIRIColor.Primary.default : KIRIColor.Text.tertiary)
+                        .foregroundStyle(selectedMemberIds.contains(member.memberId) ? KIRIColor.Icon.accent : KIRIColor.Icon.secondary)
                         .font(.system(size: 22))
                 }
                 Text(member.nickname)
@@ -680,7 +680,7 @@ struct ScheduleCreationSheet: View {
     private func errorText(_ text: String) -> some View { Text(text).font(KIRITypography.caption).foregroundStyle(KIRIColor.Status.error) }
     private func appBar(title: String, onBack: @escaping () -> Void) -> some View { ZStack { Text(title).font(KIRITypography.headingSmall).foregroundStyle(KIRIColor.Text.strong); HStack { KIRIBackButton(action: onBack); Spacer() } }.padding(.horizontal, 6).frame(height: 62) }
     private func formRow(title: String, value: String, icon: String, action: @escaping () -> Void) -> some View { Button(action: action) { HStack(spacing: 12) { Image(systemName: icon).foregroundStyle(KIRIColor.Icon.secondary).frame(width: 22); VStack(alignment: .leading, spacing: 4) { Text(title).font(KIRITypography.caption).foregroundStyle(KIRIColor.Text.tertiary); Text(value).font(KIRITypography.bodyMedium).foregroundStyle(KIRIColor.Text.strong) }; Spacer(); Image(systemName: "chevron.right").foregroundStyle(KIRIColor.Icon.secondary) }.padding(.horizontal, 16).frame(minHeight: 85).background(KIRIColor.Background.tertiary).clipShape(RoundedRectangle(cornerRadius: 16)) }.buttonStyle(.plain) }
-    private func bottomButton(title: String, enabled: Bool, action: @escaping () -> Void) -> some View { Button(action: action) { HStack { Spacer(); if isSubmitting { ProgressView().tint(KIRIColor.Text.onGreen) } else { Text(title) }; Spacer() }.font(KIRITypography.button).foregroundStyle(enabled ? KIRIColor.Text.onGreen : KIRIColor.Text.secondary).frame(height: 54).background(enabled ? KIRIColor.Primary.default : KIRIColor.Background.elevated).clipShape(RoundedRectangle(cornerRadius: 8)) }.buttonStyle(.plain).disabled(!enabled).padding(.horizontal, 18).padding(.bottom, 12) }
+    private func bottomButton(title: String, enabled: Bool, action: @escaping () -> Void) -> some View { Button(action: action) { HStack { Spacer(); if isSubmitting { ProgressView().tint(KIRIColor.Text.onGreen) } else { Text(title) }; Spacer() }.font(KIRITypography.button).foregroundStyle(enabled ? KIRIColor.Text.onGreen : KIRIColor.Text.secondary).frame(height: 54).background(enabled ? KIRIColor.Button.FilledAccent.backgroundDefault : KIRIColor.Button.FilledAccent.backgroundDisabled).clipShape(RoundedRectangle(cornerRadius: 8)) }.buttonStyle(.plain).disabled(!enabled).padding(.horizontal, 18).padding(.bottom, 12) }
 
     private func submit() async {
         guard !isSubmitting else { return }

@@ -196,7 +196,7 @@ struct ScheduleDetailView: View {
             if isReconfirmationRequired && hasChanged(field) {
                 Text("변경되었어요!")
                     .font(KIRITypography.caption)
-                    .foregroundStyle(KIRIColor.Primary.default)
+                    .foregroundStyle(KIRIColor.Text.accent)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .background(KIRIColor.Primary.default.opacity(0.14))
@@ -432,7 +432,7 @@ struct ScheduleDetailView: View {
                             if participant.status.uppercased() == "ACCEPTED" {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.system(size: 13))
-                                    .foregroundStyle(KIRIColor.Primary.default)
+                                    .foregroundStyle(KIRIColor.Icon.accent)
                             }
                         }
                     }
@@ -828,7 +828,7 @@ struct ScheduleDetailView: View {
                     Text(participant.nickname)
                     Spacer()
                     Text(participant.status == "ACCEPTED" ? "참여" : participant.status == "DECLINED" ? "거절" : "응답 대기")
-                        .foregroundStyle(participant.status == "ACCEPTED" ? KIRIColor.Primary.default : KIRIColor.Text.secondary)
+                        .foregroundStyle(participant.status == "ACCEPTED" ? KIRIColor.Text.accent : KIRIColor.Text.secondary)
                 }
                 .font(KIRITypography.bodySmall)
                 .foregroundStyle(KIRIColor.Text.primary)

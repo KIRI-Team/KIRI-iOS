@@ -140,8 +140,8 @@ struct ActivityReviewCompleteView: View {
                     .font(.system(size: 17))
                     .foregroundStyle(
                         value <= review.rating
-                            ? KIRIColor.Primary.default
-                            : KIRIColor.Text.tertiary
+                            ? KIRIColor.Icon.accent
+                            : KIRIColor.Icon.secondary
                     )
                 }
             }
@@ -150,7 +150,7 @@ struct ActivityReviewCompleteView: View {
                 Text("다시 참여하고 싶나요?")
 
                 Text(review.wantsToRepeat ? "예" : "아니오")
-                    .foregroundStyle(KIRIColor.Primary.default)
+                    .foregroundStyle(KIRIColor.Text.accent)
             }
             .font(KIRITypography.bodySmall)
             .foregroundStyle(KIRIColor.Text.secondary)

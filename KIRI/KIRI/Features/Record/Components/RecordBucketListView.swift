@@ -459,7 +459,7 @@ struct RecordBucketListView: View {
                         if schedulable && scheduledItem == nil {
                             Image(systemName: "calendar.badge.plus")
                                 .font(.system(size: 16, weight: .medium))
-                                .foregroundStyle(KIRIColor.Primary.default)
+                                .foregroundStyle(KIRIColor.Icon.accent)
                                 .accessibilityLabel("일정 제안 가능")
                         }
                     }
@@ -650,7 +650,7 @@ private struct BucketItemActionSheet: View {
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: selectedItemID == item.bucketItemId ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(selectedItemID == item.bucketItemId ? KIRIColor.Primary.default : KIRIColor.Text.tertiary)
+                                    .foregroundStyle(selectedItemID == item.bucketItemId ? KIRIColor.Icon.accent : KIRIColor.Icon.secondary)
                                 Text(item.saver.nickname)
                                     .font(KIRITypography.bodyMedium)
                                     .foregroundStyle(KIRIColor.Text.strong)

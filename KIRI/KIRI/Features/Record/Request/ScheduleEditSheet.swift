@@ -51,7 +51,7 @@ struct ScheduleEditSheet: View {
                     if let missionStartDate, let missionEndDate {
                         Text("행사 운영기간: \(dateString(missionStartDate)) ~ \(dateString(missionEndDate))")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(KIRIColor.Text.secondary)
                     }
                 }
                 Section("초대할 가족") {
@@ -64,11 +64,11 @@ struct ScheduleEditSheet: View {
                             } label: {
                                 HStack {
                                     Text(member.nickname)
-                                    if let role = member.familyRole { Text(role).foregroundStyle(.secondary) }
+                                    if let role = member.familyRole { Text(role).foregroundStyle(KIRIColor.Text.tertiary) }
                                     Spacer()
                                     Image(systemName: selectedMemberIds.contains(member.memberId) ? "checkmark.circle.fill" : "circle")
                                 }
-                            }.foregroundStyle(.primary)
+                            }.foregroundStyle(KIRIColor.Text.primary)
                         }
                     }
                 }

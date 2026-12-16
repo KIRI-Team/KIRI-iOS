@@ -238,8 +238,8 @@ struct ActivityReviewWriteView: View {
                         .font(.system(size: 30))
                         .foregroundStyle(
                             value <= rating
-                                ? KIRIColor.Primary.default
-                                : KIRIColor.Text.tertiary
+                                ? KIRIColor.Icon.accent
+                                : KIRIColor.Icon.secondary
                         )
                         .frame(width: 32, height: 32)
                     }
