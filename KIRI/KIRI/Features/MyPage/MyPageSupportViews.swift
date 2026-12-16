@@ -24,7 +24,7 @@ struct ThemeSettingsView: View {
     }
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .top) {
             KIRIColor.Background.base.ignoresSafeArea()
             MyPageAppBar(title: "화면 테마") {
                 VStack(spacing: 0) {
@@ -32,22 +32,16 @@ struct ThemeSettingsView: View {
                         Button {
                             themeRawValue = preference.rawValue
                         } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: preference.symbol)
-                                    .frame(width: 24)
-                                    .foregroundStyle(KIRIColor.Icon.primary)
-                                Text(preference.title)
-                                    .font(KIRITypography.bodyMedium)
-                                    .foregroundStyle(KIRIColor.Text.primary)
-                                Spacer()
+                            MyPageSettingsRow(
+                                title: preference.title,
+                                leadingSymbol: preference.symbol
+                            ) {
                                 if selection == preference {
                                     Image(systemName: "checkmark")
+                                        .font(.system(size: 14, weight: .semibold))
                                         .foregroundStyle(KIRIColor.Text.accent)
                                 }
                             }
-                            .padding(.horizontal, 16)
-                            .frame(height: 56)
-                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -57,7 +51,45 @@ struct ThemeSettingsView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 31)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
+    }
+}
+
+/// Shared 56pt settings row used by the My Page menu and its detail screens.
+struct MyPageSettingsRow<Trailing: View>: View {
+    let title: String
+    var leadingSymbol: String?
+    let trailing: () -> Trailing
+
+    init(
+        title: String,
+        leadingSymbol: String? = nil,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
+        self.title = title
+        self.leadingSymbol = leadingSymbol
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let leadingSymbol {
+                Image(systemName: leadingSymbol)
+                    .font(.system(size: 20, weight: .regular))
+                    .frame(width: 24, height: 24)
+                    .foregroundStyle(KIRIColor.Icon.primary)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+                .font(KIRITypography.bodyMedium)
+                .foregroundStyle(KIRIColor.Text.primary)
+            Spacer(minLength: 0)
+            trailing()
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 56)
+        .contentShape(Rectangle())
     }
 }
 
