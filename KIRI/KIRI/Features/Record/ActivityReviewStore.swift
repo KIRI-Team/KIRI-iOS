@@ -16,14 +16,16 @@ final class ActivityReviewStore {
     private(set) var reviews: [String: ActivityReviewWriteView.Draft] = [:]
 
     private let storageKey = "kiri.activityReviews.v1"
-    private let imageDirectory: URL
+    private var imageDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("KIRI/ReviewDraftImages", isDirectory: true)
+    }
+    private var hasLoaded = false
 
     init() {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("KIRI/ReviewDraftImages", isDirectory: true)
-        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-        imageDirectory = support
-        load()
+        // RecordView 값은 상위 탭의 body가 다시 계산될 때마다 새로 만들어질 수 있습니다.
+        // 초기화 중 파일 접근이나 이미지 디코딩을 하지 않고, 보관된 State 인스턴스가
+        // 처음 화면에 나타날 때 loadIfNeeded()를 통해 한 번만 읽습니다.
     }
 
     func save(
@@ -70,6 +72,7 @@ final class ActivityReviewStore {
     }
 
     private func persist() {
+        try? FileManager.default.createDirectory(at: imageDirectory, withIntermediateDirectories: true)
         let payload = reviews.reduce(into: [String: PersistedReview]()) { result, entry in
             let imageFileNames: [String] = entry.value.images.enumerated().compactMap { pair in
                 let index = pair.offset
@@ -95,7 +98,10 @@ final class ActivityReviewStore {
         UserDefaults.standard.set(data, forKey: storageKey)
     }
 
-    private func load() {
+    func loadIfNeeded() {
+        guard !hasLoaded else { return }
+        hasLoaded = true
+
         guard let data = UserDefaults.standard.data(forKey: storageKey),
               let payload = try? JSONDecoder().decode(
                 [String: PersistedReview].self,
@@ -104,15 +110,13 @@ final class ActivityReviewStore {
             return
         }
 
+        var requiresLegacyMigration = false
         reviews = payload.reduce(into: [:]) { result, entry in
             let imageURLs = entry.value.imageFileNames?.map { imageDirectory.appendingPathComponent($0) } ?? []
             var images = imageURLs.compactMap { UIImage(contentsOfFile: $0.path) }
             if images.isEmpty, let legacyImageData = entry.value.imageData {
                 images = legacyImageData.compactMap(UIImage.init(data:))
-                // 다음 저장부터는 이미지 바이트를 UserDefaults에 다시 쓰지 않고 파일로 이전합니다.
-                if !images.isEmpty {
-                    reviews[entry.key] = ActivityReviewWriteView.Draft(rating: entry.value.rating, images: images, comment: entry.value.comment, wantsToRepeat: entry.value.wantsToRepeat)
-                }
+                requiresLegacyMigration = requiresLegacyMigration || !images.isEmpty
             }
             guard !images.isEmpty else { return }
             result[entry.key] = ActivityReviewWriteView.Draft(
@@ -122,8 +126,8 @@ final class ActivityReviewStore {
                 wantsToRepeat: entry.value.wantsToRepeat
             )
         }
-        // 이전 버전의 대용량 UserDefaults 값을 읽었다면 파일 기반 형식으로 즉시 마이그레이션합니다.
-        if !reviews.isEmpty { persist() }
+        // 이전 버전의 이미지 바이트가 실제로 발견된 경우에만 한 번 파일 형식으로 이전합니다.
+        if requiresLegacyMigration { persist() }
     }
 
     private func safeFilePrefix(_ key: String) -> String {
