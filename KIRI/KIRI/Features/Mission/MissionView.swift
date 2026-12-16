@@ -61,6 +61,7 @@ struct MissionView: View {
     @State private var errorMessage: String?
     @State private var savingMissionID: Int?
     @State private var savedMissionIDs: Set<Int> = []
+    @State private var hasLoadedSavedMissionIDs = false
     // 미션별 서버 버킷 항목을 보존해 해제 시 실제 bucketItemId와 권한을 사용합니다.
     @State private var bucketItemsByMissionID: [Int: BucketItemResult] = [:]
     @State private var bookmarkConfirmationMissionID: Int?
@@ -70,6 +71,9 @@ struct MissionView: View {
     @State private var isFamilyConnectionPresented = false
     // 필터·카테고리 변경으로 새 요청이 시작되면 이전 응답이 화면을 덮어쓰지 않도록 식별자를 갱신합니다.
     @State private var loadGeneration = UUID()
+    #if DEBUG
+    @State private var debugLoadSequence = 0
+    #endif
 
     init(
         userMode: AppRouter.UserMode = .family,
@@ -126,7 +130,7 @@ struct MissionView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     Color.clear.frame(height: 97)
                 }
-                .refreshable { await load(reset: true) }
+                .refreshable { _ = await load(reset: true) }
             }
 
             if let missionID = bookmarkConfirmationMissionID,
@@ -161,7 +165,12 @@ struct MissionView: View {
                     .zIndex(12)
             }
         }
-        .task { await load(reset: true) }
+        .task { _ = await load(reset: true) }
+        .onAppear {
+            #if DEBUG
+            print("[KIRI][MissionTrace] appeared rows=\(rows.count) loading=\(isLoading)")
+            #endif
+        }
         .onReceive(NotificationCenter.default.publisher(for: .bucketItemDidChange)) { notification in
             guard let missionId = notification.userInfo?["missionId"] as? Int else { return }
             bucketItemsByMissionID[missionId] = nil
@@ -386,6 +395,13 @@ struct MissionView: View {
         filterOverride: MissionFilter? = nil,
         categoryOverride: Category? = nil
     ) async -> Bool? {
+        #if DEBUG
+        debugLoadSequence += 1
+        let traceID = debugLoadSequence
+        let traceStartedAt = Date()
+        let categoryName = (categoryOverride ?? selectedCategory).rawValue
+        print("[KIRI][MissionTrace] load#\(traceID) start reset=\(reset) category=\(categoryName)")
+        #endif
         let generation: UUID
         if reset {
             generation = UUID()
@@ -406,9 +422,6 @@ struct MissionView: View {
             let cursor = reset ? nil : nextCursor
             let result = try await AuthService.shared.missionFeed(category: category, regionCode: filter.regionCode, distance: filter.distance, date: filter.date, time: filter.time, isFree: filter.isFree, maxPrice: filter.maxPrice, cursor: cursor)
             guard !Task.isCancelled, generation == loadGeneration else { return nil }
-            if reset {
-                await refreshSavedMissionIDs()
-            }
             let newRows = result.missions.map { MissionRow(id: $0.missionId, mission: $0, isBookmarked: savedMissionIDs.contains($0.missionId)) }
             if reset {
                 rows = newRows
@@ -418,6 +431,16 @@ struct MissionView: View {
                 }
             } else { rows.append(contentsOf: newRows) }
             nextCursor = result.nextCursor; hasNext = result.hasNext; errorMessage = nil
+            // Keep the feed interactive while the saved-bucket list is fetched.
+            // That endpoint is paginated and refreshSavedMissionIDs walks every
+            // page; waiting for it here delayed the first usable mission screen.
+            if reset, !hasLoadedSavedMissionIDs {
+                hasLoadedSavedMissionIDs = true
+                Task { await refreshSavedMissionIDs() }
+            }
+            #if DEBUG
+            print("[KIRI][MissionTrace] load#\(traceID) feedReady rows=\(newRows.count) elapsedMs=\(Int(Date().timeIntervalSince(traceStartedAt) * 1000))")
+            #endif
         } catch {
             guard !Task.isCancelled, generation == loadGeneration else { return nil }
             errorMessage = error.localizedDescription
@@ -426,6 +449,9 @@ struct MissionView: View {
             isLoading = false
             isLoadingMore = false
         }
+        #if DEBUG
+        print("[KIRI][MissionTrace] load#\(traceID) finished elapsedMs=\(Int(Date().timeIntervalSince(traceStartedAt) * 1000))")
+        #endif
         return errorMessage == nil
     }
 
@@ -602,7 +628,6 @@ private struct MissionFilterView: View {
                 filterSheet
             }
         }
-        .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $isScheduleSelectionPresented) {
             MissionFilterScheduleSelectionView(
                 initialDate: selectedDate,
@@ -819,7 +844,7 @@ private struct MissionFilterScheduleSelectionView: View {
                     Button("적용하기") { onApply(date, time, peopleCount) }.frame(maxWidth: .infinity).frame(height: 54).foregroundStyle(.black).background(KIRIColor.Text.accent).clipShape(RoundedRectangle(cornerRadius: 8))
                 }.font(KIRITypography.bodyMedium).padding(.horizontal, 18).padding(.bottom, 10).background(KIRIColor.Background.base)
             }
-        }.preferredColorScheme(.dark)
+        }
     }
 
     private func pickerSection(_ title: String, values: [String], selection: Binding<String?>) -> some View {

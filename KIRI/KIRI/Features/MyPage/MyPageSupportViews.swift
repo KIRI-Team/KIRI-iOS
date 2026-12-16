@@ -16,6 +16,51 @@ import MapKit
 import WebKit
 import PhotosUI
 
+struct ThemeSettingsView: View {
+    @AppStorage("kiri.theme.preference") private var themeRawValue = KIRIThemePreference.system.rawValue
+
+    private var selection: KIRIThemePreference {
+        KIRIThemePreference(rawValue: themeRawValue) ?? .system
+    }
+
+    var body: some View {
+        ZStack {
+            KIRIColor.Background.base.ignoresSafeArea()
+            MyPageAppBar(title: "화면 테마") {
+                VStack(spacing: 0) {
+                    ForEach(KIRIThemePreference.allCases) { preference in
+                        Button {
+                            themeRawValue = preference.rawValue
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: preference.symbol)
+                                    .frame(width: 24)
+                                    .foregroundStyle(KIRIColor.Icon.primary)
+                                Text(preference.title)
+                                    .font(KIRITypography.bodyMedium)
+                                    .foregroundStyle(KIRIColor.Text.primary)
+                                Spacer()
+                                if selection == preference {
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(KIRIColor.Text.accent)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(height: 56)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .background(KIRIColor.Background.secondary)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .padding(.horizontal, 18)
+                .padding(.top, 31)
+            }
+        }
+    }
+}
+
 private struct MyPageAppBar<Content: View>: View {
     let title: String
     let content: () -> Content

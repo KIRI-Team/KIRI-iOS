@@ -82,6 +82,7 @@ struct MyPageView: View {
                             }
                         }.padding(.top, 48)
                         menuSection(title: "설정") {
+                            NavigationLink { ThemeSettingsView() } label: { menuRow("화면 테마") }
                             NavigationLink { AccountInfoView(onLogout: onLogout, onDeleteAccount: onDeleteAccount) } label: { menuRow("계정 정보") }
                             NavigationLink { SuggestionView() } label: { menuRow("건의함") }
                         }.padding(.top, 48)

@@ -130,6 +130,7 @@ struct KIRIContentImage<Placeholder: View>: View {
     let maxPixelSize: Int
     let placeholder: () -> Placeholder
     @State private var imageData: Data?
+    @State private var decodedImage: UIImage?
 
     init(imageURL: URL? = nil, mockAssetName: String? = nil,
          contentMode: ContentMode = .fill, maxPixelSize: Int = 1200,
@@ -143,8 +144,8 @@ struct KIRIContentImage<Placeholder: View>: View {
 
     var body: some View {
         Group {
-            if let imageData, let uiImage = UIImage(data: imageData) {
-                Image(uiImage: uiImage)
+            if let decodedImage {
+                Image(uiImage: decodedImage)
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
             } else {
@@ -153,11 +154,21 @@ struct KIRIContentImage<Placeholder: View>: View {
         }
         .task(id: "\(imageURL?.absoluteString ?? ""):\(maxPixelSize)") {
             imageData = nil
+            decodedImage = nil
             guard let imageURL else { return }
             let startedAt = Date()
-            imageData = await KIRIImagePipeline.shared.data(for: imageURL, maxPixelSize: maxPixelSize)
+            guard let data = await KIRIImagePipeline.shared.data(for: imageURL, maxPixelSize: maxPixelSize) else { return }
+            imageData = data
+            // UIImage(data:) can synchronously prepare compressed image data for
+            // display. Do that away from SwiftUI's main actor so visible mission
+            // cards don't stall taps and scrolling while images arrive.
+            let image = await Task.detached(priority: .userInitiated) {
+                UIImage(data: data)?.preparingForDisplay()
+            }.value
+            guard !Task.isCancelled else { return }
+            decodedImage = image
             #if DEBUG
-            print("[KIRI][ImagePerf] image ready elapsedMs=\(Int(Date().timeIntervalSince(startedAt) * 1000)) success=\(imageData != nil)")
+            print("[KIRI][ImagePerf] image ready elapsedMs=\(Int(Date().timeIntervalSince(startedAt) * 1000)) success=\(image != nil)")
             #endif
         }
     }
