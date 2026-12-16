@@ -82,7 +82,9 @@ struct MyPageView: View {
                             }
                         }.padding(.top, 48)
                         menuSection(title: "설정") {
-                            NavigationLink { ThemeSettingsView() } label: { menuRow("화면 테마") }
+                            NavigationLink { ThemeSettingsView() } label: {
+                                menuRow("화면 테마", leadingSymbol: "iphone")
+                            }
                             NavigationLink { AccountInfoView(onLogout: onLogout, onDeleteAccount: onDeleteAccount) } label: { menuRow("계정 정보") }
                             NavigationLink { SuggestionView() } label: { menuRow("건의함") }
                         }.padding(.top, 48)
@@ -213,13 +215,11 @@ struct MyPageView: View {
         }
     }
 
-    private func menuRow(_ title: String) -> some View {
-        HStack {
-            Text(title).font(KIRITypography.bodyMedium).foregroundStyle(KIRIColor.Text.primary)
-            Spacer()
+    private func menuRow(_ title: String, leadingSymbol: String? = nil) -> some View {
+        MyPageSettingsRow(title: title, leadingSymbol: leadingSymbol) {
             // Figma 9901:25902의 원본 화살표와 36pt 정렬 프레임을 공통 사용합니다.
             MyPageChevron()
-        }.padding(.horizontal, 16).frame(height: 56).contentShape(Rectangle())
+        }
     }
 }
 
