@@ -130,7 +130,7 @@ struct BrowseHomeView: View {
             if let actionTitle {
                 Button(actionTitle, action: action)
                     .font(KIRITypography.caption)
-                    .foregroundStyle(KIRIColor.Primary.default)
+                    .foregroundStyle(KIRIColor.Text.accent)
             }
         }
         .padding(.horizontal, 18)

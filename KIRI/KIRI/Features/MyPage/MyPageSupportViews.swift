@@ -39,7 +39,7 @@ struct ThemeSettingsView: View {
                                 if selection == preference {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(KIRIColor.Text.accent)
+                                        .foregroundStyle(KIRIColor.Icon.accent)
                                 }
                             }
                         }
@@ -718,7 +718,7 @@ struct MyPageDialogButtonStyle: ButtonStyle {
             .font(KIRITypography.bodyMedium)
                 // Figma 9901:26148: 강조 버튼은 밝은 초록 배경 위에 검정 텍스트를 사용합니다.
                 // 취소/중립 버튼은 기존 밝은 텍스트 색을 유지합니다.
-                .foregroundStyle(isPrimary ? Color.black : KIRIColor.Text.primary)
+                .foregroundStyle(isPrimary ? KIRIColor.Text.onGreen : KIRIColor.Text.primary)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
             .background(isPrimary ? KIRIColor.Primary.default : KIRIColor.Background.tertiary)
@@ -904,7 +904,7 @@ private struct KIRIPushToggleStyle: ToggleStyle {
                 .frame(width: 52, height: 32)
                 .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                     Circle()
-                        .fill(configuration.isOn ? Color.black.opacity(0.78) : KIRIColor.Text.secondary)
+                        .fill(configuration.isOn ? KIRIColor.Text.onGreen : KIRIColor.Text.secondary)
                         .frame(width: 26, height: 26)
                         .padding(3)
                 }
@@ -932,7 +932,7 @@ private struct NotificationModalButtonStyle: ButtonStyle {
 private struct ToggleRow: View {
     let title: String
     @Binding var value: Bool
-    var body: some View { HStack { Text(title).font(KIRITypography.bodyMedium).foregroundStyle(KIRIColor.Text.primary); Spacer(); Toggle("", isOn: $value).labelsHidden().tint(KIRIColor.Primary.default) }.padding(.horizontal, 16).frame(height: 56) }
+    var body: some View { HStack { Text(title).font(KIRITypography.bodyMedium).foregroundStyle(KIRIColor.Text.primary); Spacer(); Toggle("", isOn: $value).labelsHidden().tint(KIRIColor.Button.FilledAccent.backgroundDefault) }.padding(.horizontal, 16).frame(height: 56) }
 }
 
 struct AddressSettingsView: View {

@@ -206,8 +206,8 @@ struct ConditionAdjustmentSheet: View {
                     .font(.system(size: 29, weight: .light))
                     .foregroundStyle(
                         isSelected
-                            ? KIRIColor.Primary.default
-                            : KIRIColor.Text.secondary
+                            ? KIRIColor.Icon.accent
+                            : KIRIColor.Icon.secondary
                     )
                     .frame(width: 44, height: 44)
 

@@ -153,7 +153,7 @@ struct ScheduleScreenPreview: View {
 
                 Text("MOCK")
                     .font(KIRITypography.captionMedium)
-                    .foregroundStyle(KIRIColor.Primary.default)
+                    .foregroundStyle(KIRIColor.Text.accent)
             }
 
             HStack(spacing: 8) {

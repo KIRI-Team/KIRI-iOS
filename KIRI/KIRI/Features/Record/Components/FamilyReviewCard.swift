@@ -129,7 +129,7 @@ struct FamilyReviewCard: View {
                 )
                 .foregroundStyle(
                     isLiked
-                        ? KIRIColor.Primary.default
+                        ? KIRIColor.Icon.accent
                         : KIRIColor.Icon.secondary
                 )
 

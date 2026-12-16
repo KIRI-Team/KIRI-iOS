@@ -889,7 +889,7 @@ struct RecordCalendarView: View {
             .kiriTextStyle(KIRITypography.labelMedium)
             .foregroundStyle(
                 confirmed || completed
-                    ? KIRIColor.Primary.default
+                    ? KIRIColor.Text.accent
                     : KIRIColor.Text.secondary
             )
             .padding(.horizontal, 8)

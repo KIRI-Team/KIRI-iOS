@@ -511,7 +511,7 @@ struct HomeMemberQuestionView: View {
                         Text("콕 찌르기")
                             .font(KIRITypography.caption)
                             // 답변 여부와 콕 전송 여부는 독립적입니다. 전송 이력이 있어도 재탭 안내를 제공합니다.
-                            .foregroundStyle(KIRIColor.Primary.default)
+                            .foregroundStyle(KIRIColor.Text.accent)
                             .lineLimit(1)
                     }
                     .frame(minWidth: 44, minHeight: 44)

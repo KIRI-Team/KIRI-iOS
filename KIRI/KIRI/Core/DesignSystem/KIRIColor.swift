@@ -94,29 +94,28 @@ enum KIRIColor {
     // Figma → KIRI / Semantic → Dark
 
     enum Background {
-        // Light values are taken from the Handoff Light screen variables;
-        // dark values preserve the existing KIRI dark semantic palette.
-        static let base = themed(light: 0xFFFFFE, dark: 0x1A1A1A)
-        static let primary = themed(light: 0xF7F7F6, dark: 0x242424)
-        static let secondary = themed(light: 0xEEEEED, dark: 0x2B2B2B)
-        static let tertiary = themed(light: 0xD9D9D8, dark: 0x333333)
-        static let elevated = themed(light: 0xFFFFFE, dark: 0x404040)
+        // Figma Semantic: kiri/bg/* (Handoff Light and Dark component modes).
+        static let base = themed(light: 0xFFFFFE, dark: 0x252524)
+        static let primary = themed(light: 0xF7F7F6, dark: 0x252524)
+        static let secondary = themed(light: 0xEEEEED, dark: 0x2C2C2B)
+        static let tertiary = themed(light: 0xD9D9D8, dark: 0x343433)
+        static let elevated = themed(light: 0xFFFFFE, dark: 0x404140)
 
         static let green = themed(light: 0xF3FDE9, dark: 0x3C641C)
-        static let greenSoft = themed(light: 0x9BEA51, dark: 0x9BEA51).opacity(0.10)
+        static let greenSoft = themed(light: 0x9BEA51, dark: 0x9BEA51).opacity(0.20)
 
         static let transparent = Primitive.alphaTransparent
     }
 
     enum Border {
-        static let subtle = themed(light: 0xEEEEED, dark: 0x333333)
-        static let `default` = themed(light: 0xD9D9D8, dark: 0x404040)
-        static let strong = themed(light: 0xB3B3B3, dark: 0x595959)
+        static let subtle = themed(light: 0xEEEEED, dark: 0x343433)
+        static let `default` = themed(light: 0xD9D9D8, dark: 0x404140)
+        static let strong = themed(light: 0xB3B3B3, dark: 0x595A59)
         static let transparent = Primitive.alphaTransparent
     }
 
     enum Divider {
-        static let `default` = themed(light: 0xEEEEED, dark: 0x333333)
+        static let `default` = themed(light: 0xEEEEED, dark: 0x343433)
     }
 
     enum Focus {
@@ -124,27 +123,27 @@ enum KIRIColor {
     }
 
     enum Icon {
-        static let primary = themed(light: 0x1A1A1A, dark: 0xD9D9D9)
-        static let secondary = themed(light: 0x595A59, dark: 0x8C8C8C)
-        static let disabled = themed(light: 0x8C8C8C, dark: 0x737373)
+        static let primary = themed(light: 0x1A1A1A, dark: 0xD9D9D8)
+        static let secondary = themed(light: 0x737473, dark: 0x8C8C8C)
+        static let disabled = themed(light: 0xB3B3B3, dark: 0x737473)
 
-        static let accent = themed(light: 0x38741C, dark: 0x9BEA51)
-        static let strong = themed(light: 0x000000, dark: 0xF7F7F7)
-        static let onGreen = themed(light: 0xFFFFFF, dark: 0x1A1A1A)
+        static let accent = themed(light: 0x559A27, dark: 0x9BEA51)
+        static let strong = themed(light: 0x000000, dark: 0xF7F7F6)
+        static let onGreen = Primitive.neutral950
     }
 
     enum Primary {
-        static let `default` = themed(light: 0x38741C, dark: 0x9BEA51)
+        static let `default` = themed(light: 0x94DF4C, dark: 0x9BEA51)
         static let pressed = Primitive.green600
         static let disabled = Primitive.green800
-        static let container = themed(light: 0x38741C, dark: 0x9BEA51).opacity(0.20)
+        static let container = Background.greenSoft
     }
 
     enum State {
         static let overlay = Primitive.alphaBlack60
-        static let pressed = Primitive.alphaWhite08
+        static let pressed = themed(light: 0x000000, dark: 0xFFFFFF).opacity(20.0 / 255.0)
         static let selected = Primitive.alphaWhite12
-        static let greenPressed = Primitive.alphaGreen16
+        static let greenPressed = Background.greenSoft
     }
 
     enum Status {
@@ -162,11 +161,11 @@ enum KIRIColor {
     }
 
     enum Text {
-        static let strong = themed(light: 0x000000, dark: 0xF7F7F7)
-        static let primary = themed(light: 0x1A1A1A, dark: 0xD9D9D9)
-        static let secondary = themed(light: 0x404140, dark: 0xB3B3B3)
-        static let tertiary = themed(light: 0x595A59, dark: 0x8C8C8C)
-        static let disabled = Primitive.neutral500
+        static let strong = themed(light: 0x000000, dark: 0xF7F7F6)
+        static let primary = themed(light: 0x1A1A1A, dark: 0xEEEEED)
+        static let secondary = themed(light: 0x404140, dark: 0xD9D9D8)
+        static let tertiary = themed(light: 0x595A59, dark: 0xB3B3B3)
+        static let disabled = themed(light: 0x8C8C8C, dark: 0x8C8C8C)
 
         static let accent = themed(light: 0x38741C, dark: 0x9BEA51)
 
@@ -183,14 +182,14 @@ enum KIRIColor {
 
         enum FilledAccent {
             static let backgroundDefault = Primary.default
-            // Figma KIRI/Button Disabled: #404140 / #D9D9D8.
+            // Figma KIRI/Button disabled dark mode: #343433 / #8C8C8C.
             // Keep the disabled state opaque so the accent green is never
             // visible through the button.
-            static let backgroundDisabled = Color(hex: 0x404140)
+            static let backgroundDisabled = themed(light: 0xD9D9D8, dark: 0x343433)
             static let backgroundPressed = Primary.pressed
 
             static let contentDefault = Text.onGreen
-            static let contentDisabled = Color(hex: 0xD9D9D8)
+            static let contentDisabled = Text.disabled
             static let contentPressed = Text.onGreen
         }
 
@@ -201,7 +200,7 @@ enum KIRIColor {
 
             static let contentDefault = Text.primary
             static let contentDisabled = Text.disabled
-            static let contentPressed = Text.strong
+            static let contentPressed = Text.primary
         }
 
         enum Ghost {
@@ -216,10 +215,10 @@ enum KIRIColor {
     }
 
     enum Card {
-        static let backgroundDefault = Background.secondary
+        static let backgroundDefault = Background.primary
         static let backgroundDisabled = Background.primary
         static let backgroundPressed = State.pressed
-        static let backgroundSelected = Primary.container
+        static let backgroundSelected = Background.primary
 
         static let borderDefault = Border.default
         static let borderDisabled = Border.subtle
@@ -231,7 +230,11 @@ enum KIRIColor {
         static let backgroundDefault = Background.tertiary
         static let backgroundDisabled = Background.primary
         static let backgroundPressed = State.pressed
-        static let backgroundSelected = Primary.container
+        static let backgroundSelected = themed(
+            light: 0xE4FACB,
+            dark: 0x9BEA51,
+            alpha: 0.20
+        )
 
         static let borderDefault = Border.default
         static let borderDisabled = Border.subtle
@@ -241,7 +244,7 @@ enum KIRIColor {
         static let contentDefault = Text.secondary
         static let contentDisabled = Text.disabled
         static let contentPressed = Text.strong
-        static let contentSelected = Primary.default
+        static let contentSelected = Text.accent
     }
 
     enum Input {
@@ -251,10 +254,10 @@ enum KIRIColor {
         static let backgroundFilled = Background.secondary
         static let backgroundFocus = Background.secondary
 
-        static let borderDefault = Border.default
+        static let borderDefault = themed(light: 0xD9D9D8, dark: 0x737473)
         static let borderDisabled = Border.subtle
         static let borderError = Status.error
-        static let borderFilled = Border.default
+        static let borderFilled = themed(light: 0xD9D9D8, dark: 0x737473)
         static let borderFocus = Primary.default
 
         static let contentDefault = Text.primary
@@ -297,8 +300,8 @@ enum KIRIColor {
             static let contentDisabled = Text.disabled
             static let contentPressed = Text.primary
 
-            static let iconActive = themed(light: 0x38741C, dark: 0x9BEA51)
-            static let iconDefault = themed(light: 0x595A59, dark: 0x737473)
+            static let iconActive = themed(light: 0x559A27, dark: 0x9BEA51)
+            static let iconDefault = themed(light: 0x737473, dark: 0x8C8C8C)
         }
     }
 
@@ -335,13 +338,17 @@ enum KIRIColor {
 }
 
 private func themed(light: UInt32, dark: UInt32) -> Color {
+    themed(light: light, dark: dark, alpha: 1)
+}
+
+private func themed(light: UInt32, dark: UInt32, alpha: CGFloat) -> Color {
     Color(uiColor: UIColor { traits in
         let value = traits.userInterfaceStyle == .dark ? dark : light
         return UIColor(
             red: CGFloat((value >> 16) & 0xFF) / 255,
             green: CGFloat((value >> 8) & 0xFF) / 255,
             blue: CGFloat(value & 0xFF) / 255,
-            alpha: 1
+            alpha: alpha
         )
     })
 }
