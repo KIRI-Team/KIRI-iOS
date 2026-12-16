@@ -278,22 +278,27 @@ enum KIRIColor {
     enum Navigation {
 
         enum Bar {
-            // Figma KIRI/Bottom Navigation: 반투명 #404140 계열의 글래스 바.
-            static let background = Background.elevated
-            static let border = Primitive.alphaWhite12
+            // Figma KIRI/Bottom Navigation Light: #FFFFFE.
+            // Figma dark semantic token: #404140. The component has no stroke.
+            static let background = themed(light: 0xFFFFFE, dark: 0x404140)
+            static let shadow = Primitive.neutral1000.opacity(0.12156862745)
         }
 
         enum Item {
-            // Selected item is a light pill with the green accent icon/text.
-            static let backgroundActive = Primitive.neutral600
+            // Figma Light selected pill and semantic icon/label colors.
+            // Figma uses the same selected pill in both themes.
+            static let backgroundActive = themed(light: 0xF7F7F7, dark: 0xF7F7F7)
             static let backgroundDefault = Background.transparent
             static let backgroundDisabled = Background.transparent
             static let backgroundPressed = State.pressed
 
-            static let contentActive = Text.accent
-            static let contentDefault = Text.disabled
+            static let contentActive = themed(light: 0x38741C, dark: 0x9BEA51)
+            static let contentDefault = themed(light: 0x595A59, dark: 0xB3B3B3)
             static let contentDisabled = Text.disabled
             static let contentPressed = Text.primary
+
+            static let iconActive = themed(light: 0x38741C, dark: 0x9BEA51)
+            static let iconDefault = themed(light: 0x595A59, dark: 0x737473)
         }
     }
 

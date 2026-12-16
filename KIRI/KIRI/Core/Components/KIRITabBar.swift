@@ -55,23 +55,19 @@ struct KIRITabBar: View {
                 tabItem(tab)
             }
         }
-        .padding(6)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .frame(width: 352, height: 65)
-        // Figma KIRI/Bottom Navigation은 배경이 비치는 플로팅 글래스 바입니다.
-        // Material만으로 색이 달라지지 않도록 반투명 토큰을 함께 사용합니다.
-        .background(.ultraThinMaterial, in: Capsule())
-        .background(
-            KIRIColor.Navigation.Bar.background.opacity(0.82),
-            in: Capsule()
-        )
+        // Figma의 Fill + Shadow는 테마별 불투명 semantic 색상입니다.
+        // 시스템 TabView/Material이 색을 덮지 않도록 커스텀 바에서 직접 그립니다.
+        .background(KIRIColor.Navigation.Bar.background, in: Capsule())
         .clipShape(Capsule())
-        .overlay {
-            Capsule()
-                .stroke(
-                    KIRIColor.Navigation.Bar.border,
-                    lineWidth: 1
-                )
-        }
+        .shadow(
+            color: KIRIColor.Navigation.Bar.shadow,
+            radius: 38.806,
+            x: 0,
+            y: 7.761
+        )
     }
 
     // MARK: - Item
@@ -136,19 +132,23 @@ struct KIRITabBar: View {
     private func tabIcon(_ tab: MainTabView.AppTab, isSelected: Bool) -> some View {
         if tab == .mission {
             Image(isSelected ? "figma_place_active" : "figma_place_disabled")
-                .renderingMode(.original)
+                .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 24, height: 24)
+                .foregroundStyle(isSelected ? KIRIColor.Navigation.Item.iconActive : KIRIColor.Navigation.Item.iconDefault)
         } else if let assetName = figmaAssetName(for: tab, isSelected: isSelected) {
             Image(assetName)
+                .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 24, height: 24)
+                .foregroundStyle(isSelected ? KIRIColor.Navigation.Item.iconActive : KIRIColor.Navigation.Item.iconDefault)
         } else {
             Image(systemName: isSelected ? activeIconName(for: tab) : iconName(for: tab))
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: 24, height: 28)
+                .foregroundStyle(isSelected ? KIRIColor.Navigation.Item.iconActive : KIRIColor.Navigation.Item.iconDefault)
         }
     }
 
