@@ -61,6 +61,9 @@ struct FamilyHomeView: View {
     @State private var isLoadingFamilyMembers = false
     // 답변 목록 응답의 질문을 함께 보존해 선택한 구성원의 상태와 같은 질문을 표시합니다.
     @State private var familyAnswersQuestion: String?
+    // 답변 조회가 성공한 질문 ID를 보존합니다. 성공 응답에 개별 답변이 없는
+    // 가족 구성원은 미응답이며, 조회 자체가 실패한 경우와 구분해야 합니다.
+    @State private var familyAnswersLoadedQuestionId: Int?
     @State private var isLoadingFamilyAnswers = false
     @State private var familyAnswersError: String?
     @State private var memberFrames: [Int: CGRect] = [:]
@@ -1135,7 +1138,10 @@ struct FamilyHomeView: View {
                     name: member.nickname,
                     role: member.familyRole ?? (isMe ? familyRole : nil),
                     hasAnswered: answer?.isAnswered ?? false,
-                    answerStatusKnown: answer != nil,
+                    answerStatusKnown: answer != nil
+                        || (serverQuestion?.questionId != nil
+                            && familyAnswersLoadedQuestionId == serverQuestion?.questionId)
+                        || (isMe && serverQuestion?.questionId != nil),
                     answer: answer?.answer, isMe: isMe
                 )
             }
@@ -1376,6 +1382,7 @@ struct FamilyHomeView: View {
                 questionLoadedDay = Calendar.current.startOfDay(for: Date())
                 familyAnswers = []
                 familyAnswersQuestion = nil
+                familyAnswersLoadedQuestionId = nil
                 familyAnswersError = nil
                 didLoadTodayQuestion = true
                 todayQuestionError = nil
@@ -1383,8 +1390,18 @@ struct FamilyHomeView: View {
             #if DEBUG
             print("[KIRI][Question] response elapsedMs=\(Int(Date().timeIntervalSince(startedAt) * 1000)) hasFamily=\(result.hasFamily) questionIdPresent=\(result.questionId != nil) questionPresent=\(result.question?.isEmpty == false) isAnswered=\(result.isAnswered)")
             #endif
-            if let questionId = result.questionId {
+            if result.hasFamily,
+               let questionId = result.questionId,
+               !(result.question ?? "").isEmpty {
                 await loadFamilyAnswers(questionId: questionId)
+            } else {
+                // 가족 또는 오늘 질문 배정이 없을 때는 답변 조회 API를 호출하지 않습니다.
+                await MainActor.run {
+                    familyAnswers = []
+                    familyAnswersQuestion = nil
+                    familyAnswersLoadedQuestionId = nil
+                    familyAnswersError = nil
+                }
             }
         } catch let APIError.serverError(code, _) where code == "QUESTION404_1" {
             // A family can temporarily have no question assigned. Keep the
@@ -1400,6 +1417,7 @@ struct FamilyHomeView: View {
                     todayQuestionUnavailable = true
                     familyAnswers = []
                     familyAnswersQuestion = nil
+                    familyAnswersLoadedQuestionId = nil
                     familyAnswersError = nil
                     todayQuestionError = nil
                 }
@@ -1425,6 +1443,7 @@ struct FamilyHomeView: View {
     }
 
     private func loadFamilyAnswers(questionId: Int) async {
+        guard serverQuestion?.questionId == questionId else { return }
         await MainActor.run {
             isLoadingFamilyAnswers = true
             familyAnswersError = nil
@@ -1432,16 +1451,27 @@ struct FamilyHomeView: View {
         do {
             let result = try await AuthService.shared.familyAnswers(questionId: questionId)
             await MainActor.run {
+                // 화면이 다른 날짜/질문으로 이동한 뒤 도착한 응답은 적용하지 않습니다.
+                guard serverQuestion?.questionId == questionId else {
+                    isLoadingFamilyAnswers = false
+                    return
+                }
                 familyAnswers = result.answers
                 familyAnswersQuestion = result.question
+                familyAnswersLoadedQuestionId = questionId
                 isLoadingFamilyAnswers = false
             }
         } catch {
             await MainActor.run {
+                guard serverQuestion?.questionId == questionId else {
+                    isLoadingFamilyAnswers = false
+                    return
+                }
                 // 구성원 목록은 유지하고 답변 상태를 미확인으로 둡니다.
                 // 이전 질문의 답변을 남겨 미답변으로 오인하지 않도록 비웁니다.
                 familyAnswers = []
                 familyAnswersQuestion = nil
+                familyAnswersLoadedQuestionId = nil
                 familyAnswersError = error.localizedDescription
                 isLoadingFamilyAnswers = false
             }
@@ -1510,6 +1540,7 @@ struct FamilyHomeView: View {
             await MainActor.run {
                 familyAnswers = answers.answers
                 familyAnswersQuestion = answers.question
+                familyAnswersLoadedQuestionId = todayQuestionId
                 familyAnswersError = nil
                 serverQuestion = TodayQuestionResult(
                     hasFamily: true,
