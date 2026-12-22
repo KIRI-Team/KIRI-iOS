@@ -728,10 +728,8 @@ struct MyPageDialogButtonStyle: ButtonStyle {
 }
 
 struct PushNotificationView: View {
-    // 알림 설정 API 계약은 현재 배포 Swagger에서 확인할 수 없어,
-    // 서버가 제공하는 설정 엔드포인트가 연결되기 전까지는 사용자 기기에
-    // 저장된 값을 화면의 단일 상태로 사용합니다. OS 권한 진단 문구는
-    // 설정 화면에 노출하지 않습니다.
+    // 서버에서 제공하는 전체 푸시 수신 여부와 질문 알림 시간을 동기화합니다.
+    // 질문 알림 on/off 항목은 API 계약에 없어 기존 로컬 상태를 유지합니다.
     @AppStorage("kiri.push.allEnabled") private var allEnabled = true
     @AppStorage("kiri.push.reminderEnabled") private var reminderEnabled = true
     @AppStorage("kiri.push.reminderHour") private var reminderHour = 9
@@ -739,17 +737,26 @@ struct PushNotificationView: View {
     @State private var isTimeModalPresented = false
     @State private var draftHour = 9
     @State private var draftMinute = 0
+    @State private var isUpdatingSettings = false
+    @State private var settingsToastMessage: String?
+    @State private var settingsToastIsError = false
 
     var body: some View {
         ZStack {
             KIRIColor.Background.base.ignoresSafeArea()
             MyPageAppBar(title: "알림 설정") {
                 VStack(alignment: .leading, spacing: 0) {
-                    notificationToggleRow("전체 알림 설정", isOn: $allEnabled)
+                    notificationToggleRow(
+                        "전체 알림 설정",
+                        isOn: Binding(
+                            get: { allEnabled },
+                            set: { value in Task { await updateAllNotificationsEnabled(value) } }
+                        )
+                    )
                     notificationToggleRow("정기 알림 시간 설정", isOn: $reminderEnabled)
 
                     Button {
-                        draftHour = reminderHour
+                        draftHour = min(max(reminderHour, 9), 21)
                         draftMinute = reminderMinute
                         isTimeModalPresented = true
                     } label: {
@@ -789,7 +796,15 @@ struct PushNotificationView: View {
             if isTimeModalPresented {
                 timeSettingModal
             }
+            if let settingsToastMessage {
+                KIRIToast(message: settingsToastMessage, isError: settingsToastIsError)
+                    .padding(.horizontal, 18)
+                    .safeAreaPadding(.top, 8)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .zIndex(20)
+            }
         }
+        .task { await loadNotificationSettings() }
     }
 
     private func notificationToggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
@@ -842,7 +857,7 @@ struct PushNotificationView: View {
                     .padding(.top, 28)
 
                 HStack(spacing: 12) {
-                    timePicker(selection: $draftHour, range: 0..<24, suffix: "시")
+                    timePicker(selection: $draftHour, range: 9..<22, suffix: "시")
                     timePicker(selection: $draftMinute, range: 0..<60, suffix: "분")
                 }
                 .padding(.top, 8)
@@ -851,11 +866,10 @@ struct PushNotificationView: View {
                     Button("취소") { isTimeModalPresented = false }
                         .buttonStyle(NotificationModalButtonStyle(isPrimary: false))
                     Button("저장") {
-                        reminderHour = draftHour
-                        reminderMinute = draftMinute
-                        isTimeModalPresented = false
+                        Task { await updateQuestionReminderTime() }
                     }
                     .buttonStyle(NotificationModalButtonStyle(isPrimary: true))
+                    .disabled(isUpdatingSettings)
                 }
                 .padding(.top, 24)
             }
@@ -893,6 +907,77 @@ struct PushNotificationView: View {
         let displayHour = hour % 12 == 0 ? 12 : hour % 12
         if minute == 0 { return "\(period) \(displayHour)시" }
         return "\(period) \(displayHour)시 \(String(format: "%02d", minute))분"
+    }
+
+    private func loadNotificationSettings() async {
+        do {
+            applyNotificationSettings(try await AuthService.shared.notificationSettings())
+        } catch {
+            showSettingsToast("알림 설정을 불러오지 못했어요. 저장된 설정을 표시합니다.", isError: true)
+        }
+    }
+
+    private func updateAllNotificationsEnabled(_ isEnabled: Bool) async {
+        guard !isUpdatingSettings, allEnabled != isEnabled else { return }
+        let previousValue = allEnabled
+        allEnabled = isEnabled
+        isUpdatingSettings = true
+        defer { isUpdatingSettings = false }
+        do {
+            let settings = try await AuthService.shared.updateNotificationSettings(
+                UpdateNotificationSettingRequest(
+                    allNotificationEnabled: isEnabled,
+                    questionReminderTime: nil
+                )
+            )
+            applyNotificationSettings(settings)
+        } catch {
+            allEnabled = previousValue
+            showSettingsToast("알림 설정을 저장하지 못했어요. 다시 시도해 주세요.", isError: true)
+        }
+    }
+
+    private func updateQuestionReminderTime() async {
+        guard !isUpdatingSettings,
+              (9..<22).contains(draftHour),
+              (0..<60).contains(draftMinute)
+        else { return }
+        isUpdatingSettings = true
+        defer { isUpdatingSettings = false }
+        let selectedTime = String(format: "%02d:%02d", draftHour, draftMinute)
+        do {
+            let settings = try await AuthService.shared.updateNotificationSettings(
+                UpdateNotificationSettingRequest(
+                    allNotificationEnabled: nil,
+                    questionReminderTime: selectedTime
+                )
+            )
+            applyNotificationSettings(settings)
+            isTimeModalPresented = false
+        } catch {
+            showSettingsToast("알림 시간을 저장하지 못했어요. 다시 시도해 주세요.", isError: true)
+        }
+    }
+
+    private func applyNotificationSettings(_ settings: NotificationSettingResult) {
+        allEnabled = settings.allNotificationEnabled
+        let values = settings.questionReminderTime.split(separator: ":").compactMap { Int($0) }
+        guard values.count == 2,
+              (9..<22).contains(values[0]),
+              (0..<60).contains(values[1])
+        else { return }
+        reminderHour = values[0]
+        reminderMinute = values[1]
+    }
+
+    private func showSettingsToast(_ message: String, isError: Bool) {
+        settingsToastMessage = message
+        settingsToastIsError = isError
+        Task {
+            try? await Task.sleep(for: .seconds(2.4))
+            guard settingsToastMessage == message else { return }
+            settingsToastMessage = nil
+        }
     }
 }
 
@@ -1021,6 +1106,45 @@ struct AddressSettingsView: View {
                 latitude = savedAddress.latitude
                 longitude = savedAddress.longitude
             }
+        }
+        .task { await loadFamilyAddress() }
+    }
+
+    private func loadFamilyAddress() async {
+        guard let familyId else { return }
+        do {
+            let result = try await AuthService.shared.familyAddress(familyId: familyId)
+            guard let postalCode = result.postalCode,
+                  let address = result.address,
+                  let regionCode = result.regionCode,
+                  let latitude = result.latitude,
+                  let longitude = result.longitude,
+                  !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else {
+                savedAddress = nil
+                AppSessionStore().clearFamilyAddressConfigured(for: familyId)
+                return
+            }
+
+            let value = FamilyAddressUpdateResult(
+                familyId: result.familyId,
+                postalCode: postalCode,
+                address: address,
+                detailAddress: result.detailAddress,
+                regionCode: regionCode,
+                latitude: latitude,
+                longitude: longitude
+            )
+            savedAddress = value
+            self.address = value.address
+            self.postalCode = value.postalCode
+            self.detailAddress = value.detailAddress ?? ""
+            self.regionCode = value.regionCode
+            self.latitude = value.latitude
+            self.longitude = value.longitude
+            AppSessionStore().markFamilyAddressConfigured(for: familyId)
+        } catch {
+            showToast("저장된 주소를 불러오지 못했어요. 다시 시도해 주세요.", isError: true)
         }
     }
 

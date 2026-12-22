@@ -58,11 +58,63 @@ struct NotificationPreviewResult: Decodable, Identifiable, Sendable, Equatable {
     let title: String
     let body: String
     let notificationType: String
+    let category: String?
+    let targetType: String?
     let isRead: Bool
     let referenceId: Int?
+    let referenceDate: String?
     let createdAt: String
 
     var id: Int { notificationId }
+
+    init(
+        notificationId: Int,
+        title: String,
+        body: String,
+        notificationType: String,
+        category: String? = nil,
+        targetType: String? = nil,
+        isRead: Bool,
+        referenceId: Int?,
+        referenceDate: String? = nil,
+        createdAt: String
+    ) {
+        self.notificationId = notificationId
+        self.title = title
+        self.body = body
+        self.notificationType = notificationType
+        self.category = category
+        self.targetType = targetType
+        self.isRead = isRead
+        self.referenceId = referenceId
+        self.referenceDate = referenceDate
+        self.createdAt = createdAt
+    }
+}
+
+struct UnreadNotificationCountResult: Decodable, Sendable {
+    let unreadCount: Int
+    let badge: String?
+}
+
+struct ReadAllNotificationsResult: Decodable, Sendable {
+    let readCount: Int
+}
+
+struct NotificationSettingResult: Decodable, Sendable {
+    let allNotificationEnabled: Bool
+    let questionReminderTime: String
+}
+
+struct UpdateNotificationSettingRequest: Encodable, Sendable {
+    let allNotificationEnabled: Bool?
+    let questionReminderTime: String?
+}
+
+struct RegisterDeviceRequest: Encodable, Sendable {
+    let fcmToken: String
+    let deviceType: String
+    let deviceIdentifier: String
 }
 
 struct NotificationPageResult: Decodable, Sendable {
@@ -211,6 +263,16 @@ struct FamilyAddressUpdateResult: Decodable, Sendable, Equatable {
         let detail = detailAddress?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return detail.isEmpty ? base : "\(base) \(detail)"
     }
+}
+
+struct FamilyAddressResult: Decodable, Sendable {
+    let familyId: Int
+    let postalCode: String?
+    let address: String?
+    let detailAddress: String?
+    let regionCode: String?
+    let latitude: Double?
+    let longitude: Double?
 }
 
 struct CreateFamilyResult: Decodable, Sendable {

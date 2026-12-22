@@ -11,6 +11,34 @@
 
 import Foundation
 
+enum PushDeviceRegistrationStore {
+    private static let defaults = UserDefaults.standard
+    private static let deviceIdentifierKey = "kiri.push.deviceIdentifier"
+    private static let fcmTokenKey = "kiri.push.fcmToken"
+
+    static var deviceIdentifier: String {
+        if let existing = defaults.string(forKey: deviceIdentifierKey), !existing.isEmpty {
+            return existing
+        }
+        let identifier = UUID().uuidString.lowercased()
+        defaults.set(identifier, forKey: deviceIdentifierKey)
+        return identifier
+    }
+
+    static var fcmToken: String? {
+        guard let token = defaults.string(forKey: fcmTokenKey), !token.isEmpty else { return nil }
+        return token
+    }
+
+    static func saveFCMToken(_ token: String?) {
+        guard let token, !token.isEmpty else {
+            defaults.removeObject(forKey: fcmTokenKey)
+            return
+        }
+        defaults.set(token, forKey: fcmTokenKey)
+    }
+}
+
 @Observable
 final class AppSessionStore {
     enum UserMode: String, Codable, Sendable {
@@ -89,6 +117,10 @@ final class AppSessionStore {
 
     func markFamilyAddressConfigured(for familyId: Int) {
         defaults.set(true, forKey: Key.familyAddressConfiguredPrefix + String(familyId))
+    }
+
+    func clearFamilyAddressConfigured(for familyId: Int) {
+        defaults.removeObject(forKey: Key.familyAddressConfiguredPrefix + String(familyId))
     }
 
     func saveNickname(_ nickname: String) {

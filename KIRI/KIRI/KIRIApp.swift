@@ -88,14 +88,12 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     #if DEBUG
     print("[KIRI][Push] FCM token refreshed present=\(fcmToken != nil) tokenBytes=\(byteCount)")
     #endif
-    // The server device-registration contract is not present in the available
-    // Swagger/repository. Publish only metadata; registration is completed by
-    // the authenticated session layer once that contract is supplied.
+    PushDeviceRegistrationStore.saveFCMToken(fcmToken)
     DispatchQueue.main.async {
       NotificationCenter.default.post(
         name: .kiriFCMTokenDidRefresh,
         object: nil,
-        userInfo: ["token": fcmToken as Any]
+        userInfo: fcmToken.map { ["token": $0] } ?? [:]
       )
     }
   }
