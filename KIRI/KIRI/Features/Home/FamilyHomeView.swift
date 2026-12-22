@@ -718,8 +718,7 @@ struct FamilyHomeView: View {
             let count = try await AuthService.shared.unreadNotificationsCount()
             await MainActor.run { unreadNotificationCount = count }
         } catch {
-            // 알림 조회 실패는 홈 전체를 오류 상태로 만들지 않습니다. 서버
-            // unread-count 계약이 없는 동안에는 점을 보수적으로 숨깁니다.
+            // 알림 조회 실패는 홈 전체를 오류 상태로 만들지 않습니다.
             await MainActor.run { unreadNotificationCount = 0 }
         }
     }

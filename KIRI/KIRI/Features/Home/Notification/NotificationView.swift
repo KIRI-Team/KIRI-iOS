@@ -215,7 +215,18 @@ struct NotificationView: View {
                 await MainActor.run {
                     if let index = notifications.firstIndex(where: { $0.id == item.id }) {
                         let old = notifications[index]
-                        notifications[index] = NotificationPreviewResult(notificationId: old.notificationId, title: old.title, body: old.body, notificationType: old.notificationType, isRead: true, referenceId: old.referenceId, createdAt: old.createdAt)
+                        notifications[index] = NotificationPreviewResult(
+                            notificationId: old.notificationId,
+                            title: old.title,
+                            body: old.body,
+                            notificationType: old.notificationType,
+                            category: old.category,
+                            targetType: old.targetType,
+                            isRead: true,
+                            referenceId: old.referenceId,
+                            referenceDate: old.referenceDate,
+                            createdAt: old.createdAt
+                        )
                     }
                     serverUnreadCount = max(0, (serverUnreadCount ?? 1) - 1)
                     readInFlight.remove(item.id)
@@ -230,6 +241,15 @@ struct NotificationView: View {
 
     private func destination(for item: NotificationPreviewResult) -> NotificationDestination {
         guard let id = item.referenceId else { return .unavailable }
+        if let targetType = item.targetType {
+            switch targetType {
+            case "QUESTION", "FAMILY_ANSWERS": return .question(id)
+            case "SCHEDULE", "SCHEDULE_INVITATION", "SCHEDULE_RECORD", "REVIEW_WRITE": return .schedule(id)
+            case "MISSION", "WEEKLY_MISSION": return .mission(id)
+            case "WEEKLY_MISSION_RECORD": return .unavailable
+            default: return .unavailable
+            }
+        }
         if item.notificationType.hasPrefix("SCHEDULE") { return .schedule(id) }
         if item.notificationType == "QUESTION_REMINDER" || item.notificationType == "QUESTION_COMPLETE" || item.notificationType == "POKE" { return .question(id) }
         if item.notificationType == "RECORD" || item.notificationType == "RECORD_CREATED" {
@@ -284,11 +304,7 @@ struct NotificationView: View {
         guard !unread.isEmpty else { return }
         await MainActor.run { isMarkingAllRead = true; toastMessage = nil }
         do {
-            // 서버에 별도 전체 읽음 계약이 없는 현재 환경에서는 확인된
-            // 개별 읽음 endpoint를 각 알림 ID에 대해 호출합니다.
-            for item in unread {
-                try await AuthService.shared.markNotificationAsRead(notificationId: item.id)
-            }
+            _ = try await AuthService.shared.markAllNotificationsAsRead()
             await load(page: 0, replacing: true)
             await refreshUnreadCount()
             await MainActor.run {

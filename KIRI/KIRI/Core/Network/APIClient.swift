@@ -103,8 +103,12 @@ final class APIClient {
         if endpoint.path.contains("/terms")
             || endpoint.path == "/api/v1/members/nickname"
             || endpoint.path == "/api/v1/members/me"
+            || endpoint.path == "/api/v1/members/devices"
+            || endpoint.path == "/api/v1/members/notification-settings"
             || endpoint.path == "/api/v1/families"
+            || endpoint.path.contains("/api/v1/families/")
             || endpoint.path.contains("/api/v1/questions")
+            || endpoint.path.contains("/api/v1/notifications")
             || endpoint.path.contains("/api/v1/missions")
             || endpoint.path.contains("/api/v1/bucket-items")
             || endpoint.path.contains("/api/v1/schedules")

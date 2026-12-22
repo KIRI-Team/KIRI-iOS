@@ -63,6 +63,8 @@ final class AppRouter {
     private let sessionStore: AppSessionStore
     private let tokenStore: AuthTokenStoring
     private var authenticationExpiredObserver: NSObjectProtocol?
+    private var fcmTokenObserver: NSObjectProtocol?
+    private var isRegisteringPushDevice = false
 
     var hasPendingInvitation: Bool {
         pendingInvitation != nil
@@ -89,6 +91,15 @@ final class AppRouter {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.handleAuthenticationExpired()
+            }
+        }
+        fcmTokenObserver = NotificationCenter.default.addObserver(
+            forName: .kiriFCMTokenDidRefresh,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                await self?.registerPushDeviceIfPossible()
             }
         }
         familyName = sessionStore.familyName
@@ -240,6 +251,7 @@ final class AppRouter {
     func completeAuthentication(isNewUser: Bool = false) async {
         sessionStore.saveAuthenticationCompleted()
         tutorialIdentity = Self.tokenSubject(using: tokenStore)
+        schedulePushDeviceRegistration()
         _ = try? await syncServerIdentity()
         pendingTerms = nil
         pendingTermAgreements = []
@@ -247,8 +259,7 @@ final class AppRouter {
         // 로그인 응답의 신규 회원 여부는 서버가 확인한 가입 상태다.
         // 기존 회원을 로컬 온보딩 플래그의 유무만으로 신규 흐름에 보내면
         // 로그아웃 후 재로그인 때 닉네임 입력이 반복되므로, 기존 회원은
-        // 저장된 모드가 없더라도 메인으로 복귀시킨다. 회원 프로필·가족
-        // 상태 조회 API가 제공되면 이 분기를 서버 상태 조회로 확장한다.
+        // 저장된 모드가 없더라도 메인으로 복귀시킨 뒤 회원·가족 상태를 갱신한다.
         if isNewUser {
             appState = .onboarding
             return
@@ -430,6 +441,7 @@ final class AppRouter {
 
             pendingTerms = nil
             pendingTermAgreements = []
+            schedulePushDeviceRegistration()
             // 재발급 응답에는 프로필·가족 온보딩 상태가 포함되지 않는다.
             // 로컬 완료 상태가 없더라도 기존 회원을 닉네임 온보딩으로
             // 되돌리지 않고 메인으로 복원한다. 서버 회원 상태 조회 API가
@@ -625,6 +637,7 @@ final class AppRouter {
         guard !isLoggingOut else { return }
         isLoggingOut = true
         var serverLogoutFailed = false
+        let deviceUnregisterFailed = await unregisterPushDeviceIfPossible()
         if Self.storedSessionExists(using: tokenStore) {
             do {
                 try await AuthService.shared.logout()
@@ -652,9 +665,13 @@ final class AppRouter {
         userMode = .browse
         pendingTerms = nil
         pendingTermAgreements = []
-        lastSessionError = serverLogoutFailed
-            ? "서버 로그아웃에 실패했지만 이 기기에서는 로그아웃했습니다."
-            : nil
+        if deviceUnregisterFailed {
+            lastSessionError = "로그아웃은 완료했지만 푸시 기기 정보를 삭제하지 못했어요."
+        } else {
+            lastSessionError = serverLogoutFailed
+                ? "서버 로그아웃에 실패했지만 이 기기에서는 로그아웃했습니다."
+                : nil
+        }
         appState = .authentication
         isLoggingOut = false
     }
@@ -667,6 +684,7 @@ final class AppRouter {
         defer { isDeletingAccount = false }
 
         do {
+            _ = await unregisterPushDeviceIfPossible()
             try await AuthService.shared.deleteAccount()
             finishAccountDeletion()
             return nil
@@ -716,5 +734,63 @@ final class AppRouter {
         familyState = .unknown
         lastSessionError = nil
         appState = .authentication
+    }
+
+    private func schedulePushDeviceRegistration() {
+        Task { @MainActor in
+            await registerPushDeviceIfPossible()
+        }
+    }
+
+    private func registerPushDeviceIfPossible() async {
+        guard !isLoggingOut,
+              !isDeletingAccount,
+              !isRegisteringPushDevice,
+              Self.storedSessionExists(using: tokenStore),
+              let fcmToken = PushDeviceRegistrationStore.fcmToken
+        else { return }
+        isRegisteringPushDevice = true
+        defer { isRegisteringPushDevice = false }
+        var tokenToRegister: String? = fcmToken
+        while let token = tokenToRegister {
+            do {
+                try await AuthService.shared.registerDevice(
+                    fcmToken: token,
+                    deviceIdentifier: PushDeviceRegistrationStore.deviceIdentifier
+                )
+                #if DEBUG
+                print("[KIRI][Push] authenticated device registration succeeded")
+                #endif
+            } catch {
+                #if DEBUG
+                print("[KIRI][Push] authenticated device registration failed: \(error.localizedDescription)")
+                #endif
+                if PushDeviceRegistrationStore.fcmToken == token { break }
+            }
+            let latestToken = PushDeviceRegistrationStore.fcmToken
+            guard latestToken != token else { break }
+            tokenToRegister = latestToken
+        }
+    }
+
+    /// Returns true when an existing device registration could not be removed.
+    private func unregisterPushDeviceIfPossible() async -> Bool {
+        while isRegisteringPushDevice {
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        guard Self.storedSessionExists(using: tokenStore) else { return false }
+        do {
+            try await AuthService.shared.deleteDevice(
+                deviceIdentifier: PushDeviceRegistrationStore.deviceIdentifier
+            )
+            return false
+        } catch let APIError.serverError(code, _) where code == "MEMBER_DEVICE404_1" {
+            return false
+        } catch {
+            #if DEBUG
+            print("[KIRI][Push] device unregister failed: \(error.localizedDescription)")
+            #endif
+            return true
+        }
     }
 }

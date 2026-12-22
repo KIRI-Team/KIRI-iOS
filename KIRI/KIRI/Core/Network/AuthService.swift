@@ -228,6 +228,44 @@ final class AuthService {
         )
     }
 
+    func registerDevice(fcmToken: String, deviceIdentifier: String) async throws {
+        let endpoint = APIEndpoint(
+            path: "/api/v1/members/devices",
+            method: .POST,
+            requiresAuthentication: true
+        )
+        let tokens = try authenticatedTokens()
+        let envelope: APIEnvelope<EmptyAPIResult> = try await client.requestEnvelope(
+            endpoint: endpoint,
+            body: RegisterDeviceRequest(
+                fcmToken: fcmToken,
+                deviceType: "IOS",
+                deviceIdentifier: deviceIdentifier
+            ),
+            accessToken: tokens.accessToken
+        )
+        guard envelope.isSuccess else {
+            throw APIError.serverError(code: envelope.code, message: envelope.message)
+        }
+    }
+
+    func deleteDevice(deviceIdentifier: String) async throws {
+        let endpoint = APIEndpoint(
+            path: "/api/v1/members/devices",
+            method: .DELETE,
+            queryItems: [URLQueryItem(name: "deviceIdentifier", value: deviceIdentifier)],
+            requiresAuthentication: true
+        )
+        let tokens = try authenticatedTokens()
+        let envelope: APIEnvelope<EmptyAPIResult> = try await client.requestEnvelope(
+            endpoint: endpoint,
+            accessToken: tokens.accessToken
+        )
+        guard envelope.isSuccess else {
+            throw APIError.serverError(code: envelope.code, message: envelope.message)
+        }
+    }
+
     func deleteAccount() async throws {
         let endpoint = APIEndpoint(
             path: "/api/v1/members/me",
@@ -427,6 +465,20 @@ final class AuthService {
         return result
     }
 
+    func familyAddress(familyId: Int) async throws -> FamilyAddressResult {
+        let endpoint = APIEndpoint(
+            path: "/api/v1/families/\(familyId)/address",
+            requiresAuthentication: true
+        )
+        let tokens = try authenticatedTokens()
+        let envelope: APIEnvelope<FamilyAddressResult> = try await client.requestEnvelope(
+            endpoint: endpoint,
+            accessToken: tokens.accessToken
+        )
+        guard let result = envelope.result else { throw APIError.decodingFailed }
+        return result
+    }
+
     func myTaste() async throws -> TasteResult {
         let endpoint = APIEndpoint(path: "/api/v1/members/taste", requiresAuthentication: true)
         let tokens = try authenticatedTokens()
@@ -439,6 +491,38 @@ final class AuthService {
         let endpoint = APIEndpoint(path: "/api/v1/members/taste", method: .PUT, requiresAuthentication: true)
         let tokens = try authenticatedTokens()
         let envelope: APIEnvelope<TasteResult> = try await client.requestEnvelope(endpoint: endpoint, body: request, accessToken: tokens.accessToken)
+        guard let result = envelope.result else { throw APIError.decodingFailed }
+        return result
+    }
+
+    func notificationSettings() async throws -> NotificationSettingResult {
+        let endpoint = APIEndpoint(
+            path: "/api/v1/members/notification-settings",
+            requiresAuthentication: true
+        )
+        let tokens = try authenticatedTokens()
+        let envelope: APIEnvelope<NotificationSettingResult> = try await client.requestEnvelope(
+            endpoint: endpoint,
+            accessToken: tokens.accessToken
+        )
+        guard let result = envelope.result else { throw APIError.decodingFailed }
+        return result
+    }
+
+    func updateNotificationSettings(
+        _ request: UpdateNotificationSettingRequest
+    ) async throws -> NotificationSettingResult {
+        let endpoint = APIEndpoint(
+            path: "/api/v1/members/notification-settings",
+            method: .PATCH,
+            requiresAuthentication: true
+        )
+        let tokens = try authenticatedTokens()
+        let envelope: APIEnvelope<NotificationSettingResult> = try await client.requestEnvelope(
+            endpoint: endpoint,
+            body: request,
+            accessToken: tokens.accessToken
+        )
         guard let result = envelope.result else { throw APIError.decodingFailed }
         return result
     }
@@ -747,20 +831,34 @@ final class AuthService {
         }
     }
 
-    /// 홈의 알림 점은 페이지에 잘린 로컬 상태가 아니라 서버 목록을 기준으로
-    /// 계산합니다. 별도 unread-count 계약이 없는 현재 서버에서는 페이지를
-    /// 끝까지 읽어 전체 미읽음 수를 계산합니다.
+    /// 홈 배지는 서버가 반환하는 최근 90일 미읽음 건수를 사용합니다.
     func unreadNotificationsCount() async throws -> Int {
-        var page = 0
-        var count = 0
-        var hasNext = true
-        while hasNext {
-            let result = try await notifications(page: page)
-            count += result.content.filter { !$0.isRead }.count
-            hasNext = result.hasNext
-            page += 1
-        }
-        return count
+        let endpoint = APIEndpoint(
+            path: "/api/v1/notifications/unread-count",
+            requiresAuthentication: true
+        )
+        let tokens = try authenticatedTokens()
+        let envelope: APIEnvelope<UnreadNotificationCountResult> = try await client.requestEnvelope(
+            endpoint: endpoint,
+            accessToken: tokens.accessToken
+        )
+        guard let result = envelope.result else { throw APIError.decodingFailed }
+        return result.unreadCount
+    }
+
+    func markAllNotificationsAsRead() async throws -> Int {
+        let endpoint = APIEndpoint(
+            path: "/api/v1/notifications/read-all",
+            method: .PATCH,
+            requiresAuthentication: true
+        )
+        let tokens = try authenticatedTokens()
+        let envelope: APIEnvelope<ReadAllNotificationsResult> = try await client.requestEnvelope(
+            endpoint: endpoint,
+            accessToken: tokens.accessToken
+        )
+        guard let result = envelope.result else { throw APIError.decodingFailed }
+        return result.readCount
     }
 
     func saveMissionToBucket(missionId: Int) async throws -> BucketSaveResult {
